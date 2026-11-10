@@ -129,7 +129,10 @@ async function extractKbDocument(filePath, mimeType) {
   const buffer = fs.readFileSync(filePath);
 
   // DOCX
-  if (ext === '.docx' || mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+  // DOCX（支持标准 Office 和 WPS Office）
+  if (ext === '.docx' ||
+      mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+      mimeType === 'application/wps-office.docx') {
     const result = await mammoth.extractRawText({ buffer });
     return { text: result.value || '', sheets: [], images: [] };
   }
@@ -171,16 +174,19 @@ async function extractKbDocument(filePath, mimeType) {
     return { text, sheets: [], images };
   }
 
-  // XLSX / XLS / CSV
+  // XLSX / XLS / CSV（支持标准 Office 和 WPS Office）
   if (['.xlsx', '.xls', '.csv'].includes(ext) ||
       mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
       mimeType === 'application/vnd.ms-excel' ||
+      mimeType === 'application/wps-office.xlsx' ||
       mimeType === 'text/csv') {
     return parseSpreadsheet(filePath, mimeType);
   }
 
-  // PPTX
-  if (ext === '.pptx' || mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
+  // PPTX（支持标准 Office 和 WPS Office）
+  if (ext === '.pptx' ||
+      mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+      mimeType === 'application/wps-office.pptx') {
     return { ...(await parsePptx(filePath)), sheets: [], images: [] };
   }
 

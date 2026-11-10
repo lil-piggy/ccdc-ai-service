@@ -55,6 +55,10 @@ const ANNOUNCEMENT_SYSTEM_PROMPT = `你是一名债券发行领域的专家，�
 // 单个文件提取
 async function extractAnnouncement(file, userId, docType) {
   const taskId = `ANN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  // 修复 multer 对 UTF-8 文件名的 latin1 解码问题
+  if (file.originalname) {
+    file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+  }
   const extractedText = await extractText(file.path, file.mimetype);
 
   await db.createUploadedFile({
