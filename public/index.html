@@ -12,6 +12,11 @@
     <script src="/vendor/mammoth.browser.min.js"></script>
     <script src="/vendor/pdf.min.js"></script>
     <script src="/vendor/tesseract.min.js"></script>
+    <!-- Bond Codin Pro IDE 依赖 -->
+    <link rel="stylesheet" href="/vendor/prism/prism-tomorrow.min.css">
+    <script src="/vendor/prism/prism.min.js"></script>
+    <script src="/vendor/prism/prism-java.min.js"></script>
+    <script src="/vendor/mermaid/mermaid.min.js"></script>
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js';
     </script>
@@ -3497,6 +3502,436 @@
             padding: 40px;
             color: var(--kbm-text-sub);
         }
+
+        /* ==================== Bond Codin Pro IDE ==================== */
+        .bcp-panel {
+            --bcp-bg: #0A0E1A;
+            --bcp-surface: #111827;
+            --bcp-surface-elevated: #1A2332;
+            --bcp-border: #1E3A5F;
+            --bcp-neon-cyan: #00F0FF;
+            --bcp-neon-pink: #FF00AA;
+            --bcp-neon-green: #22C55E;
+            --bcp-neon-orange: #FF6B00;
+            --bcp-text: #E8F0FE;
+            --bcp-text-sub: #9DB2CE;
+            --bcp-text-muted: #5A7396;
+            --bcp-danger: #EF4444;
+            --bcp-warning: #F59E0B;
+            --bcp-success: #10B981;
+
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1002;
+            flex-direction: column;
+            background: var(--bcp-bg);
+            font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+            color: var(--bcp-text);
+        }
+        .bcp-panel.active {
+            display: flex;
+            animation: bcpFadeIn 0.3s ease;
+        }
+        @keyframes bcpFadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        /* HUD 顶栏 */
+        .bcp-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            height: 56px;
+            background: linear-gradient(90deg, #0A2540 0%, #0D1B2E 100%);
+            border-bottom: 1px solid var(--bcp-neon-cyan);
+            box-shadow: 0 0 15px rgba(0,240,255,0.15);
+            flex-shrink: 0;
+        }
+        .bcp-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Orbitron', 'JetBrains Mono', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--bcp-neon-cyan);
+            text-shadow: 0 0 10px rgba(0,240,255,0.4);
+        }
+        .bcp-brand svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--bcp-neon-cyan);
+            filter: drop-shadow(0 0 4px rgba(0,240,255,0.5));
+        }
+        .bcp-brand span {
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--bcp-text-sub);
+            letter-spacing: 0.5px;
+            text-shadow: none;
+        }
+        .bcp-header-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 11px;
+            color: var(--bcp-text-sub);
+        }
+        .bcp-status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .bcp-status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--bcp-neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--bcp-neon-green);
+            animation: bcpPulse 2s infinite;
+        }
+        @keyframes bcpPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .bcp-close-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(0,240,255,0.1);
+            border: 1px solid var(--bcp-neon-cyan);
+            border-radius: 4px;
+            color: var(--bcp-neon-cyan);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 0 0 6px rgba(0,240,255,0.3);
+        }
+        .bcp-close-btn:hover {
+            background: rgba(0,240,255,0.2);
+            box-shadow: 0 0 10px rgba(0,240,255,0.2);
+        }
+        /* 主体三栏布局 */
+        .bcp-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 1px;
+            background: var(--bcp-border);
+        }
+        .bcp-col {
+            display: flex;
+            flex-direction: column;
+            background: var(--bcp-bg);
+            overflow: hidden;
+        }
+        .bcp-col-left { width: 240px; flex-shrink: 0; }
+        .bcp-col-center { flex: 1; min-width: 0; }
+        .bcp-col-right { width: 380px; flex-shrink: 0; }
+        /* 面板通用 */
+        .bcp-card {
+            background: var(--bcp-surface);
+            border: 1px solid var(--bcp-border);
+            border-radius: 6px;
+            margin: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .bcp-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--bcp-border);
+            background: var(--bcp-surface-elevated);
+        }
+        .bcp-card-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--bcp-neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .bcp-card-title svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--bcp-neon-cyan);
+        }
+        .bcp-card-body {
+            padding: 12px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        /* 文件树 */
+        .bcp-file-tree {
+            font-size: 12px;
+        }
+        .bcp-file-item {
+            padding: 6px 10px;
+            cursor: pointer;
+            border-left: 2px solid transparent;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .bcp-file-item:hover {
+            background: rgba(0,240,255,0.05);
+            border-left-color: var(--bcp-neon-cyan);
+        }
+        .bcp-file-item.active {
+            background: rgba(0,240,255,0.1);
+            border-left-color: var(--bcp-neon-cyan);
+            color: var(--bcp-neon-cyan);
+        }
+        .bcp-file-icon {
+            width: 12px;
+            height: 12px;
+            opacity: 0.7;
+        }
+        /* 代码编辑器 */
+        .bcp-editor-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #0D1117;
+            border: 1px solid var(--bcp-border);
+            border-radius: 6px;
+            margin: 8px;
+        }
+        .bcp-editor-tabs {
+            display: flex;
+            background: var(--bcp-surface-elevated);
+            border-bottom: 1px solid var(--bcp-border);
+            overflow-x: auto;
+        }
+        .bcp-editor-tab {
+            padding: 8px 16px;
+            font-size: 12px;
+            color: var(--bcp-text-sub);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+        .bcp-editor-tab.active {
+            color: var(--bcp-neon-cyan;
+            border-bottom-color: var(--bcp-neon-cyan);
+            background: rgba(0,240,255,0.05);
+        }
+        .bcp-editor {
+            flex: 1;
+            width: 100%;
+            background: #0D1117;
+            color: #E8F0FE;
+            border: none;
+            outline: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            padding: 16px;
+            resize: none;
+            tab-size: 4;
+        }
+        .bcp-editor::placeholder {
+            color: #5A7396;
+        }
+        /* Skill 选择器 */
+        .bcp-skill-wrap {
+            margin: 8px;
+            padding: 12px;
+            background: var(--bcp-surface);
+            border: 1px solid var(--bcp-border);
+            border-radius: 6px;
+        }
+        .bcp-skill-title {
+            font-size: 12px;
+            color: var(--bcp-neon-cyan);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .bcp-skill-group {
+            margin-bottom: 12px;
+        }
+        .bcp-skill-group-title {
+            font-size: 11px;
+            color: var(--bcp-text-muted;
+            margin-bottom: 6px;
+        }
+        .bcp-skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .bcp-skill-tag {
+            padding: 4px 10px;
+            background: rgba(0,240,255,0.05);
+            border: 1px solid var(--bcp-border);
+            border-radius: 4px;
+            font-size: 11px;
+            color: var(--bcp-text-sub);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .bcp-skill-tag:hover {
+            border-color: var(--bcp-neon-cyan);
+            color: var(--bcp-neon-cyan;
+        }
+        .bcp-skill-tag.active {
+            background: rgba(0,240,255,0.15);
+            border-color: var(--bcp-neon-cyan;
+            color: var(--bcp-neon-cyan;
+            box-shadow: 0 0 8px rgba(0,240,255,0.2);
+        }
+        /* 风险列表 */
+        .bcp-risk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .bcp-risk-item {
+            padding: 10px;
+            background: var(--bcp-surface);
+            border: 1px solid var(--bcp-border);
+            border-left: 3px solid var(--bcp-text-muted);
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .bcp-risk-item:hover {
+            background: var(--bcp-surface-elevated);
+        }
+        .bcp-risk-item.level-red { border-left-color: var(--bcp-danger); }
+        .bcp-risk-item.level-orange { border-left-color: var(--bcp-neon-orange); }
+        .bcp-risk-item.level-yellow { border-left-color: var(--bcp-warning); }
+        .bcp-risk-item.level-green { border-left-color: var(--bcp-success); }
+        .bcp-risk-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .bcp-risk-level {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .bcp-risk-level.red { background: rgba(239,68,68,0.2); color: var(--bcp-danger); }
+        .bcp-risk-level.orange { background: rgba(255,107,0,0.2); color: var(--bcp-neon-orange); }
+        .bcp-risk-level.yellow { background: rgba(245,158,11,0.2); color: var(--bcp-warning); }
+        .bcp-risk-level.green { background: rgba(16,185,129,0.2); color: var(--bcp-success); }
+        .bcp-risk-file {
+            font-size: 10px;
+            color: var(--bcp-text-muted);
+        }
+        .bcp-risk-title {
+            font-weight: 600;
+            color: var(--bcp-text);
+            margin-bottom: 4px;
+        }
+        .bcp-risk-detail {
+            color: var(--bcp-text-sub);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        /* 分析按钮 */
+        .bcp-analyze-btn {
+            margin: 8px;
+            padding: 12px 20px;
+            background: linear-gradient(90deg, var(--bcp-neon-cyan) 0%, #00B8D4 100%);
+            border: none;
+            border-radius: 6px;
+            color: #0A2540;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            box-shadow: 0 0 15px rgba(0,240,255,0.3);
+        }
+        .bcp-analyze-btn:hover {
+            box-shadow: 0 0 25px rgba(0,240,255,0.5);
+            transform: translateY(-1px);
+        }
+        .bcp-analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        /* 聊天输入区 */
+        .bcp-chat-input {
+            display: flex;
+            gap: 8px;
+            margin: 8px;
+        }
+        .bcp-chat-input input {
+            flex: 1;
+            padding: 10px 12px;
+            background: var(--bcp-surface);
+            border: 1px solid var(--bcp-border);
+            border-radius: 4px;
+            color: var(--bcp-text);
+            font-size: 12px;
+            outline: none;
+        }
+        .bcp-chat-input input:focus {
+            border-color: var(--bcp-neon-cyan;
+            box-shadow: 0 0 8px rgba(0,240,255,0.15);
+        }
+        .bcp-chat-send {
+            padding: 10px 16px;
+            background: var(--bcp-neon-cyan;
+            border: none;
+            border-radius: 4px;
+            color: #0A2540;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        /* 滚动条 */
+        .bcp-card-body::-webkit-scrollbar,
+        .bcp-editor::-webkit-scrollbar {
+            width: 6px;
+        }
+        .bcp-card-body::-webkit-scrollbar-track,
+        .bcp-editor::-webkit-scrollbar-track {
+            background: var(--bcp-surface);
+        }
+        .bcp-card-body::-webkit-scrollbar-thumb,
+        .bcp-editor::-webkit-scrollbar-thumb {
+            background: var(--bcp-border);
+            border-radius: 3px;
+        }
+        .bcp-card-body::-webkit-scrollbar-thumb:hover,
+        .bcp-editor::-webkit-scrollbar-thumb:hover {
+            background: var(--bcp-text-muted);
+        }
+        /* 空状态 */
+        .bcp-empty {
+            text-align: center;
+            padding: 40px 16px;
+            color: var(--bcp-text-muted);
+            font-size: 12px;
+        }
+        .bcp-empty svg {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
     </style>
 </head>
 <body>
@@ -3563,7 +3998,7 @@
                 <div class="kb-list" id="kbList"></div>
                 <button class="config-btn" onclick="document.getElementById('kbInput').click()">+ 添加文档</button>
                 <button class="config-btn" onclick="openKbManager()" title="全量管理知识库文档">📚 知识库管理</button>
-                <button class="bond-codin-nav-btn" onclick="enterBondCodinMode()" title="进入代码审计与架构分析模式"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Bond Codin · 编程大师</button>
+                <button class="bond-codin-nav-btn" onclick="enterBondCodinPro()" title="进入专业代码审计 IDE"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Bond Codin · 编程大师</button>
                 <input type="file" id="kbInput" style="display:none" accept=".txt,.md,.csv,.json,.docx,.doc,.pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp,.tiff,.xlsx,.xls,.pptx" onchange="handleKbUpload(event)">
                 <label class="kb-toggle"><input type="checkbox" id="kbToggle" onchange="toggleKb()"> 启用知识库检索</label>
             </div>
@@ -7140,6 +7575,218 @@ Bond Codin 将基于 中债金科企业级战略规划 三层架构规范进行�
             }
         }
 
+        // ==================== Bond Codin Pro IDE ====================
+        let bcpSelectedSkills = [];
+        let bcpHistory = [];
+
+        function enterBondCodinPro() {
+            const panel = document.getElementById('bondCodinProPanel');
+            panel.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            loadBcpSkills();
+            loadBcpHistory();
+        }
+
+        function exitBondCodinPro() {
+            const panel = document.getElementById('bondCodinProPanel');
+            panel.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const panel = document.getElementById('bondCodinProPanel');
+                if (panel && panel.classList.contains('active')) {
+                    exitBondCodinPro();
+                }
+            }
+        });
+
+        // 加载 Skill 库
+        async function loadBcpSkills() {
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch('/api/bond-codin-pro/skills', {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                if (!res.ok) throw new Error('加载技能库失败');
+                const data = await res.json();
+                renderBcpSkillTags(data.skills);
+            } catch (err) {
+                console.error('[BCP] skills error:', err);
+                document.getElementById('bcpSkillTags').innerHTML = '<div class="bcp-empty">技能库加载失败</div>';
+            }
+        }
+
+        function renderBcpSkillTags(skills) {
+            const wrap = document.getElementById('bcpSkillTags');
+            let html = '';
+            Object.entries(skills).forEach(([category, items]) => {
+                html += `<div class="bcp-skill-group"><div class="bcp-skill-group-title">${category}</div><div class="bcp-skill-tags">`;
+                items.forEach(skill => {
+                    html += `<span class="bcp-skill-tag" data-skill="${skill.key}" onclick="toggleBcpSkill('${skill.key}')">${skill.name}</span>`;
+                });
+                html += '</div></div>';
+            });
+            wrap.innerHTML = html;
+        }
+
+        function toggleBcpSkill(key) {
+            const idx = bcpSelectedSkills.indexOf(key);
+            if (idx >= 0) {
+                bcpSelectedSkills.splice(idx, 1);
+            } else {
+                bcpSelectedSkills.push(key);
+            }
+            // 更新 UI
+            document.querySelectorAll('.bcp-skill-tag').forEach(el => {
+                if (el.dataset.skill === key) {
+                    el.classList.toggle('active', bcpSelectedSkills.includes(key));
+                }
+            });
+        }
+
+        // 运行分析
+        async function runBondCodinProAnalysis() {
+            const code = document.getElementById('bcpCodeEditor').value.trim();
+            if (!code) {
+                alert('请先粘贴待审计代码');
+                return;
+            }
+            const query = document.getElementById('bcpQueryInput').value.trim();
+            const btn = document.getElementById('bcpAnalyzeBtn');
+            const reportArea = document.getElementById('bcpReportArea');
+
+            btn.disabled = true;
+            btn.textContent = '⏳ 分析中...';
+            reportArea.innerHTML = '<div class="bcp-empty"><div class="bcp-spinner"></div>正在进行深度审计分析...</div>';
+
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch('/api/bond-codin-pro/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+                    },
+                    body: JSON.stringify({
+                        code,
+                        filename: 'main.java',
+                        skills: bcpSelectedSkills,
+                        query,
+                        language: 'java'
+                    })
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.error || '分析失败');
+                }
+                const data = await res.json();
+                renderBcpReport(data);
+                loadBcpHistory();
+            } catch (err) {
+                console.error('[BCP] analyze error:', err);
+                reportArea.innerHTML = `<div class="bcp-empty" style="color:var(--bcp-danger);">分析失败: ${err.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '▶ 开始深度审计分析';
+            }
+        }
+
+        function renderBcpReport(data) {
+            const area = document.getElementById('bcpReportArea');
+            const risks = data.risks || [];
+            document.getElementById('bcpRiskCount').textContent = risks.length;
+
+            if (risks.length === 0) {
+                area.innerHTML = `<div class="bcp-empty" style="color:var(--bcp-success);">✅ 未发现明显风险</div><div style="margin-top:16px;padding:12px;background:var(--bcp-surface);border-radius:6px;font-size:12px;line-height:1.6;">${escapeHtml(data.summary || data.rawResult || '')}</div>`;
+                return;
+            }
+
+            let html = '<div class="bcp-risk-list">';
+            risks.forEach(risk => {
+                const levelClass = risk.level.includes('严重') ? 'red' : risk.level.includes('高危') ? 'orange' : risk.level.includes('中危') ? 'yellow' : 'green';
+                const levelText = risk.level.replace(/[🔴🟠🟡🟢]/g, '').trim();
+                html += `
+                    <div class="bcp-risk-item level-${levelClass}">
+                        <div class="bcp-risk-header">
+                            <span class="bcp-risk-level ${levelClass}">${levelText}</span>
+                            <span class="bcp-risk-file">${escapeHtml(risk.file || '')}:${risk.line || '-'}</span>
+                        </div>
+                        <div class="bcp-risk-title">${escapeHtml(risk.title || '')}</div>
+                        <div class="bcp-risk-detail">
+                            <div><strong>根因：</strong>${escapeHtml(risk.rootCause || '')}</div>
+                            <div style="margin-top:6px;"><strong>修复：</strong>${escapeHtml(risk.fixSuggestion || '')}</div>
+                            ${risk.archImpact ? `<div style="margin-top:6px;"><strong>架构影响：</strong>${escapeHtml(risk.archImpact)}</div>` : ''}
+                        </div>
+                    </div>`;
+            });
+            html += '</div>';
+
+            // 修复后代码（如有）
+            if (data.fixedCode) {
+                html += `<div style="margin-top:16px;"><div class="bcp-skill-title">修复后代码</div><pre style="background:#0D1117;padding:12px;border-radius:6px;overflow-x:auto;font-size:11px;line-height:1.5;">${escapeHtml(data.fixedCode)}</pre></div>`;
+            }
+
+            // 架构图（如有）
+            if (data.mermaidDiagram) {
+                html += `<div style="margin-top:16px;"><div class="bcp-skill-title">架构图</div><div class="mermaid" style="background:#0D1117;padding:12px;border-radius:6px;text-align:center;">${escapeHtml(data.mermaidDiagram)}</div></div>`;
+            }
+
+            area.innerHTML = html;
+
+            // 渲染 Mermaid（如果引入了 mermaid.js）
+            if (typeof mermaid !== 'undefined') {
+                mermaid.init(undefined, '.mermaid');
+            }
+        }
+
+        // 加载审计历史
+        async function loadBcpHistory() {
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch('/api/bond-codin-pro/history', {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                if (!res.ok) throw new Error('加载历史失败');
+                const data = await res.json();
+                bcpHistory = data.rows || [];
+                renderBcpHistory();
+            } catch (err) {
+                console.error('[BCP] history error:', err);
+            }
+        }
+
+        function renderBcpHistory() {
+            const wrap = document.getElementById('bcpHistoryList');
+            if (!bcpHistory || bcpHistory.length === 0) {
+                wrap.innerHTML = '<div class="bcp-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div>暂无审计记录</div></div>';
+                return;
+            }
+            wrap.innerHTML = bcpHistory.map(r => `
+                <div class="bcp-file-item" onclick="viewBcpReport(${r.id})">
+                    <svg class="bcp-file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.report_name)}">${escapeHtml(r.report_name)}</div>
+                    <span style="font-size:10px;color:var(--bcp-text-muted);">${new Date(r.created_at).toLocaleDateString('zh-CN')}</span>
+                </div>
+            `).join('');
+        }
+
+        async function viewBcpReport(id) {
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch(`/api/bond-codin-pro/report/${id}`, {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                if (!res.ok) throw new Error('加载报告失败');
+                const data = await res.json();
+                renderBcpReport(data);
+            } catch (err) {
+                console.error('[BCP] view report error:', err);
+                alert('加载报告失败: ' + err.message);
+            }
+        }
+
         // ==================== 知识库管理 ====================
         let kbmState = { page: 1, pageSize: 20, keyword: '', startDate: '', endDate: '', total: 0, totalPages: 0 };
 
@@ -8518,6 +9165,113 @@ Bond Codin 将基于 中债金科企业级战略规划 三层架构规范进行�
             </div>
             <div class="kbm-detail-body" id="kbmDetailBody">
                 <div class="kbm-loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bond Codin Pro IDE -->
+    <div class="bcp-panel" id="bondCodinProPanel">
+        <!-- HUD 顶栏 -->
+        <div class="bcp-header">
+            <div class="bcp-brand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                BOND CODIN <span>中债系统编程大师 · 专业审计 IDE</span>
+            </div>
+            <div class="bcp-header-status">
+                <div class="bcp-status-item"><span class="bcp-status-dot"></span>SYSTEM ONLINE</div>
+                <div class="bcp-status-item">RISKS: <span id="bcpRiskCount">0</span></div>
+                <button class="bcp-close-btn" onclick="exitBondCodinPro()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:middle;margin-right:2px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    返回金融助手
+                </button>
+            </div>
+        </div>
+
+        <!-- 三栏主体 -->
+        <div class="bcp-body">
+            <!-- 左栏：项目树 + 审计历史 -->
+            <div class="bcp-col bcp-col-left">
+                <div class="bcp-card" style="flex:0 0 auto;">
+                    <div class="bcp-card-header">
+                        <div class="bcp-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            项目结构
+                        </div>
+                    </div>
+                    <div class="bcp-card-body">
+                        <div class="bcp-file-tree" id="bcpFileTree">
+                            <div class="bcp-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                <div>暂无项目文件</div>
+                                <div style="font-size:11px;margin-top:4px;">上传代码文件开始分析</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bcp-card" style="flex:1;">
+                    <div class="bcp-card-header">
+                        <div class="bcp-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            审计历史
+                        </div>
+                    </div>
+                    <div class="bcp-card-body">
+                        <div id="bcpHistoryList">
+                            <div class="bcp-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                <div>暂无审计记录</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中栏：代码编辑器 + Skill 选择 + AI 指令 -->
+            <div class="bcp-col bcp-col-center">
+                <div class="bcp-editor-wrap">
+                    <div class="bcp-editor-tabs" id="bcpEditorTabs">
+                        <div class="bcp-editor-tab active" data-file="main.java">main.java</div>
+                    </div>
+                    <textarea class="bcp-editor" id="bcpCodeEditor" placeholder="在此粘贴待审计代码（支持 Java / SQL / XML / YAML 等）..."></textarea>
+                </div>
+
+                <!-- Skill 选择器 -->
+                <div class="bcp-skill-wrap">
+                    <div class="bcp-skill-title">⚡ 分析技能选择（可多选）</div>
+                    <div id="bcpSkillTags">
+                        <div class="bcp-empty" style="padding:12px;">加载技能库...</div>
+                    </div>
+                </div>
+
+                <!-- AI 指令输入 -->
+                <div class="bcp-chat-input">
+                    <input type="text" id="bcpQueryInput" placeholder="输入分析指令（如：审计这段代码的并发安全问题）..." onkeydown="if(event.key==='Enter')runBondCodinProAnalysis()">
+                    <button class="bcp-chat-send" onclick="runBondCodinProAnalysis()">分析</button>
+                </div>
+                <button class="bcp-analyze-btn" id="bcpAnalyzeBtn" onclick="runBondCodinProAnalysis()">
+                    ▶ 开始深度审计分析
+                </button>
+            </div>
+
+            <!-- 右栏：AI 分析结果 -->
+            <div class="bcp-col bcp-col-right">
+                <div class="bcp-card" style="flex:1;">
+                    <div class="bcp-card-header">
+                        <div class="bcp-card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            审计报告
+                        </div>
+                    </div>
+                    <div class="bcp-card-body">
+                        <div id="bcpReportArea">
+                            <div class="bcp-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                <div>暂无分析结果</div>
+                                <div style="font-size:11px;margin-top:4px;">粘贴代码并选择技能后点击「开始深度审计分析」</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

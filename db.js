@@ -342,6 +342,20 @@ async function initDb() {
 
     // ==================== P3: 风险监测与沙盘推演 ====================
     await client.query(`
+      CREATE TABLE IF NOT EXISTS codin_reports (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id),
+        report_name VARCHAR(255) NOT NULL,
+        skills JSONB,
+        risks JSONB,
+        fixed_code TEXT,
+        mermaid_diagram TEXT,
+        summary TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS risk_alerts (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id),
@@ -1129,6 +1143,50 @@ async function getSandboxResultById(id, userId) {
   };
 }
 
+// ==================== Bond Codin Pro 审计报告 ====================
+async function createCodinReport(data) {
+  const result = await pool.query(
+    `INSERT INTO codin_reports (user_id, report_name, skills, risks, fixed_code, mermaid_diagram, summary)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+    [data.user_id, data.report_name, data.skills, data.risks, data.fixed_code, data.mermaid_diagram, data.summary]
+  );
+  return { id: result.rows[0].id };
+}
+
+async function getCodinReports(userId, options = {}) {
+  const { skill = null, limit = 20, offset = 0 } = options;
+  let query = 'SELECT * FROM codin_reports WHERE user_id = $1';
+  const params = [userId];
+  let idx = 2;
+  if (skill) {
+    query += ` AND skills::text ILIKE $${idx++}`;
+    params.push(`%${skill}%`);
+  }
+  query += ' ORDER BY created_at DESC LIMIT $' + idx++ + ' OFFSET $' + idx++;
+  params.push(limit, offset);
+  const result = await pool.query(query, params);
+  const countResult = await pool.query('SELECT COUNT(*) FROM codin_reports WHERE user_id = $1', [userId]);
+  return {
+    total: parseInt(countResult.rows[0].count, 10),
+    rows: result.rows.map(r => ({
+      ...r,
+      skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : r.skills,
+      risks: typeof r.risks === 'string' ? JSON.parse(r.risks) : r.risks
+    }))
+  };
+}
+
+async function getCodinReportById(id, userId) {
+  const result = await pool.query('SELECT * FROM codin_reports WHERE id = $1 AND user_id = $2', [id, userId]);
+  if (!result.rows[0]) return null;
+  const r = result.rows[0];
+  return {
+    ...r,
+    skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : r.skills,
+    risks: typeof r.risks === 'string' ? JSON.parse(r.risks) : r.risks
+  };
+}
+
 module.exports = {
   pool,
   initDb,
@@ -1205,5 +1263,8 @@ module.exports = {
   getSandboxScenarioById,
   createSandboxResult,
   getSandboxResults,
-  getSandboxResultById
+  getSandboxResultById,
+  createCodinReport,
+  getCodinReports,
+  getCodinReportById
 };
