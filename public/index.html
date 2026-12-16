@@ -3932,6 +3932,116 @@
             margin-bottom: 12px;
             opacity: 0.4;
         }
+
+        /* ==================== Diff 对比视图 ==================== */
+        .bcp-diff-wrap {
+            margin-top: 16px;
+            border: 1px solid var(--bcp-border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .bcp-diff-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: var(--bcp-surface-elevated);
+            border-bottom: 1px solid var(--bcp-border);
+        }
+        .bcp-diff-title {
+            font-size: 12px;
+            color: var(--bcp-neon-cyan);
+            font-weight: 600;
+        }
+        .bcp-diff-toggle {
+            display: flex;
+            gap: 6px;
+        }
+        .bcp-diff-toggle-btn {
+            padding: 3px 10px;
+            background: transparent;
+            border: 1px solid var(--bcp-border);
+            border-radius: 4px;
+            color: var(--bcp-text-sub);
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .bcp-diff-toggle-btn.active {
+            background: rgba(0,240,255,0.15);
+            border-color: var(--bcp-neon-cyan);
+            color: var(--bcp-neon-cyan;
+        }
+        .bcp-diff-container {
+            display: flex;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .bcp-diff-pane {
+            flex: 1;
+            min-width: 0;
+            overflow-x: auto;
+        }
+        .bcp-diff-pane-header {
+            padding: 6px 12px;
+            background: var(--bcp-surface-elevated);
+            border-bottom: 1px solid var(--bcp-border);
+            font-size: 11px;
+            color: var(--bcp-text-muted);
+            font-weight: 600;
+        }
+        .bcp-diff-pane.original .bcp-diff-pane-header {
+            color: var(--bcp-danger);
+        }
+        .bcp-diff-pane.fixed .bcp-diff-pane-header {
+            color: var(--bcp-success);
+        }
+        .bcp-diff-line {
+            display: flex;
+            padding: 1px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            white-space: pre;
+        }
+        .bcp-diff-line-num {
+            width: 40px;
+            text-align: right;
+            padding-right: 8px;
+            color: var(--bcp-text-muted);
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .bcp-diff-line-content {
+            flex: 1;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .bcp-diff-line.added {
+            background: rgba(16,185,129,0.1);
+        }
+        .bcp-diff-line.added .bcp-diff-line-content {
+            color: var(--bcp-success);
+        }
+        .bcp-diff-line.removed {
+            background: rgba(239,68,68,0.1);
+        }
+        .bcp-diff-line.removed .bcp-diff-line-content {
+            color: var(--bcp-danger);
+            text-decoration: line-through;
+        }
+        .bcp-diff-line.changed {
+            background: rgba(245,158,11,0.08);
+        }
+        .bcp-diff-line.changed .bcp-diff-line-content {
+            color: var(--bcp-warning);
+        }
+        .bcp-diff-inline {
+            padding: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .bcp-diff-inline .bcp-diff-line.added { background: rgba(16,185,129,0.15); }
+        .bcp-diff-inline .bcp-diff-line.removed { background: rgba(239,68,68,0.15); }
+        .bcp-diff-inline .bcp-diff-line.changed { background: rgba(245,158,11,0.1); }
     </style>
 </head>
 <body>
@@ -7575,6 +7685,276 @@ Bond Codin 将基于 中债金科企业级战略规划 三层架构规范进行�
             }
         }
 
+        // ==================== Diff 对比视图 ====================
+        let bcpDiffMode = 'side-by-side'; // side-by-side | inline
+
+        // 简单 diff 算法：按行对比，返回 {type, original, fixed} 数组
+        function computeDiff(originalText, fixedText) {
+            const originalLines = originalText.split('\n');
+            const fixedLines = fixedText.split('\n');
+            const result = [];
+            const maxLen = Math.max(originalLines.length, fixedLines.length);
+
+            for (let i = 0; i < maxLen; i++) {
+                const o = originalLines[i];
+                const f = fixedLines[i];
+                if (o === f) {
+                    result.push({ type: 'same', original: o, fixed: f, lineNum: i + 1 });
+                } else if (o === undefined) {
+                    result.push({ type: 'added', original: '', fixed: f, lineNum: i + 1 });
+                } else if (f === undefined) {
+                    result.push({ type: 'removed', original: o, fixed: '', lineNum: i + 1 });
+                } else {
+                    result.push({ type: 'changed', original: o, fixed: f, lineNum: i + 1 });
+                }
+            }
+            return result;
+        }
+
+        function renderDiffView(originalCode, fixedCode) {
+            if (!fixedCode) return '';
+            const diff = computeDiff(originalCode, fixedCode);
+
+            if (bcpDiffMode === 'inline') {
+                return renderDiffInline(diff);
+            } else {
+                return renderDiffSideBySide(diff);
+            }
+        }
+
+        function renderDiffSideBySide(diff) {
+            let html = `
+                <div class="bcp-diff-wrap">
+                    <div class="bcp-diff-header">
+                        <div class="bcp-diff-title">代码对比（原代码 vs 修复后）</div>
+                        <div class="bcp-diff-toggle">
+                            <button class="bcp-diff-toggle-btn active" onclick="setBcpDiffMode('side-by-side')">并排</button>
+                            <button class="bcp-diff-toggle-btn" onclick="setBcpDiffMode('inline')">内联</button>
+                        </div>
+                    </div>
+                    <div class="bcp-diff-container">
+                        <div class="bcp-diff-pane original">
+                            <div class="bcp-diff-pane-header">原代码</div>
+                            <div class="bcp-diff-lines">`;
+            diff.forEach(d => {
+                const cls = d.type === 'removed' ? 'removed' : d.type === 'changed' ? 'changed' : '';
+                html += `<div class="bcp-diff-line ${cls}"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">${escapeHtml(d.original || '')}</span></div>`;
+            });
+            html += `</div></div>
+                        <div class="bcp-diff-pane fixed">
+                            <div class="bcp-diff-pane-header">修复后</div>
+                            <div class="bcp-diff-lines">`;
+            diff.forEach(d => {
+                const cls = d.type === 'added' ? 'added' : d.type === 'changed' ? 'changed' : '';
+                html += `<div class="bcp-diff-line ${cls}"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">${escapeHtml(d.fixed || '')}</span></div>`;
+            });
+            html += `</div></div></div></div>`;
+            return html;
+        }
+
+        function renderDiffInline(diff) {
+            let html = `
+                <div class="bcp-diff-wrap">
+                    <div class="bcp-diff-header">
+                        <div class="bcp-diff-title">代码对比（内联模式）</div>
+                        <div class="bcp-diff-toggle">
+                            <button class="bcp-diff-toggle-btn" onclick="setBcpDiffMode('side-by-side')">并排</button>
+                            <button class="bcp-diff-toggle-btn active" onclick="setBcpDiffMode('inline')">内联</button>
+                        </div>
+                    </div>
+                    <div class="bcp-diff-inline">`;
+            diff.forEach(d => {
+                if (d.type === 'same') {
+                    html += `<div class="bcp-diff-line"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">${escapeHtml(d.original || '')}</span></div>`;
+                } else if (d.type === 'removed') {
+                    html += `<div class="bcp-diff-line removed"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">- ${escapeHtml(d.original || '')}</span></div>`;
+                } else if (d.type === 'added') {
+                    html += `<div class="bcp-diff-line added"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">+ ${escapeHtml(d.fixed || '')}</span></div>`;
+                } else if (d.type === 'changed') {
+                    html += `<div class="bcp-diff-line changed"><span class="bcp-diff-line-num">${d.lineNum}</span><span class="bcp-diff-line-content">~ ${escapeHtml(d.original || '')} → ${escapeHtml(d.fixed || '')}</span></div>`;
+                }
+            });
+            html += `</div></div>`;
+            return html;
+        }
+
+        function setBcpDiffMode(mode) {
+            bcpDiffMode = mode;
+            // 重新渲染当前报告（如果有）
+            const event = new Event('bcp:rerender');
+            document.dispatchEvent(event);
+        }
+
+        // ==================== 报告导出 ====================
+        async function exportBcpReport(format) {
+            const reportArea = document.getElementById('bcpReportArea');
+            if (!reportArea || !reportArea.innerHTML.trim()) {
+                alert('暂无可导出的报告');
+                return;
+            }
+
+            // 收集报告数据
+            const risks = Array.from(reportArea.querySelectorAll('.bcp-risk-item')).map(item => ({
+                level: item.querySelector('.bcp-risk-level')?.textContent || '',
+                file: item.querySelector('.bcp-risk-file')?.textContent || '',
+                title: item.querySelector('.bcp-risk-title')?.textContent || '',
+                detail: item.querySelector('.bcp-risk-detail')?.textContent || ''
+            }));
+
+            const summary = reportArea.querySelector('.bcp-empty')?.textContent || '';
+            const fixedCode = document.getElementById('bcpCodeEditor').value;
+            const mermaid = reportArea.querySelector('.mermaid')?.textContent || '';
+
+            if (format === 'markdown') {
+                exportMarkdownReport({ risks, summary, fixedCode, mermaid });
+            } else if (format === 'pdf') {
+                exportPdfReport({ risks, summary, fixedCode, mermaid });
+            }
+        }
+
+        function exportMarkdownReport({ risks, summary, fixedCode, mermaid }) {
+            let md = '# Bond Codin 审计报告\n\n';
+            md += `> 生成时间：${new Date().toLocaleString('zh-CN')}\n\n`;
+            md += `> 风险数量：${risks.length}\n\n`;
+
+            if (summary) {
+                md += `## 审计总结\n\n${summary}\n\n`;
+            }
+
+            if (risks.length > 0) {
+                md += '## 风险详情\n\n';
+                risks.forEach((r, i) => {
+                    md += `### ${i + 1}. ${r.title}\n\n`;
+                    md += `- **风险等级**：${r.level}\n`;
+                    md += `- **位置**：${r.file}\n`;
+                    md += `- **详情**：${r.detail}\n\n`;
+                });
+            }
+
+            if (fixedCode) {
+                md += '## 修复后代码\n\n```java\n' + fixedCode + '\n```\n\n';
+            }
+
+            if (mermaid) {
+                md += '## 架构图\n\n```mermaid\n' + mermaid + '\n```\n\n';
+            }
+
+            md += '\n---\n*Generated by Bond Codin Pro IDE*\n';
+
+            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bond-codin-report-${Date.now()}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportPdfReport({ risks, summary, fixedCode, mermaid }) {
+            // 使用浏览器打印功能导出 PDF
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                alert('请允许弹出窗口以导出 PDF');
+                return;
+            }
+
+            let html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Bond Codin 审计报告</title>
+    <style>
+        body { font-family: 'SimSun', serif; padding: 40px; line-height: 1.6; }
+        h1 { color: #0A2540; border-bottom: 2px solid #0A2540; padding-bottom: 10px; }
+        h2 { color: #143A5E; margin-top: 30px; }
+        .risk-item { border-left: 4px solid #ccc; padding: 12px; margin: 12px 0; background: #f8f9fa; }
+        .risk-item.red { border-left-color: #EF4444; }
+        .risk-item.orange { border-left-color: #FF6B00; }
+        .risk-item.yellow { border-left-color: #F59E0B; }
+        .risk-item.green { border-left-color: #10B981; }
+        .risk-title { font-weight: bold; font-size: 16px; margin-bottom: 8px; }
+        .risk-meta { color: #666; font-size: 12px; margin-bottom: 8px; }
+        .risk-detail { font-size: 14px; }
+        pre { background: #f4f4f4; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+        .summary { background: #e8f4f8; padding: 16px; border-radius: 6px; margin: 16px 0; }
+        .footer { margin-top: 40px; color: #999; font-size: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>Bond Codin 审计报告</h1>
+    <p><strong>生成时间：</strong>${new Date().toLocaleString('zh-CN')}</p>
+    <p><strong>风险数量：</strong>${risks.length}</p>`;
+
+            if (summary) {
+                html += `<div class="summary"><h2>审计总结</h2><p>${escapeHtml(summary)}</p></div>`;
+            }
+
+            if (risks.length > 0) {
+                html += '<h2>风险详情</h2>';
+                risks.forEach((r, i) => {
+                    const levelClass = r.level.includes('严重') ? 'red' : r.level.includes('高危') ? 'orange' : r.level.includes('中危') ? 'yellow' : 'green';
+                    html += `
+                        <div class="risk-item ${levelClass}">
+                            <div class="risk-title">${i + 1}. ${escapeHtml(r.title)}</div>
+                            <div class="risk-meta">等级：${escapeHtml(r.level)} | 位置：${escapeHtml(r.file)}</div>
+                            <div class="risk-detail">${escapeHtml(r.detail)}</div>
+                        </div>`;
+                });
+            }
+
+            if (fixedCode) {
+                html += `<h2>修复后代码</h2><pre>${escapeHtml(fixedCode)}</pre>`;
+            }
+
+            if (mermaid) {
+                html += `<h2>架构图</h2><pre>${escapeHtml(mermaid)}</pre>`;
+            }
+
+            html += `<div class="footer">Generated by Bond Codin Pro IDE</div>
+</body>
+</html>`;
+
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.focus();
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
+        }
+
+        // ==================== Mermaid 渲染优化 ====================
+        function initMermaid() {
+            if (typeof mermaid !== 'undefined') {
+                mermaid.initialize({
+                    startOnLoad: false,
+                    theme: 'dark',
+                    themeVariables: {
+                        primaryColor: '#00F0FF',
+                        primaryTextColor: '#E8F0FE',
+                        primaryBorderColor: '#1E3A5F',
+                        lineColor: '#00F0FF',
+                        secondaryColor: '#111827',
+                        tertiaryColor: '#1A2332',
+                        background: '#0D1117',
+                        mainBkg: '#111827',
+                        secondBkg: '#1A2332',
+                        borderColor: '#1E3A5F',
+                        textColor: '#E8F0FE'
+                    },
+                    flowchart: { useMaxWidth: true, htmlLabels: true },
+                    sequence: { useMaxWidth: true },
+                    gantt: { useMaxWidth: true }
+                });
+            }
+        }
+
+        // 页面加载时初始化 Mermaid
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initMermaid);
+        } else {
+            initMermaid();
+        }
+
         // ==================== Bond Codin Pro IDE ====================
         let bcpSelectedSkills = [];
         let bcpHistory = [];
@@ -7723,15 +8103,22 @@ Bond Codin 将基于 中债金科企业级战略规划 三层架构规范进行�
             });
             html += '</div>';
 
-            // 修复后代码（如有）
+            // 修复后代码对比（Diff 视图）
             if (data.fixedCode) {
-                html += `<div style="margin-top:16px;"><div class="bcp-skill-title">修复后代码</div><pre style="background:#0D1117;padding:12px;border-radius:6px;overflow-x:auto;font-size:11px;line-height:1.5;">${escapeHtml(data.fixedCode)}</pre></div>`;
+                const originalCode = document.getElementById('bcpCodeEditor').value;
+                html += renderDiffView(originalCode, data.fixedCode);
             }
 
             // 架构图（如有）
             if (data.mermaidDiagram) {
                 html += `<div style="margin-top:16px;"><div class="bcp-skill-title">架构图</div><div class="mermaid" style="background:#0D1117;padding:12px;border-radius:6px;text-align:center;">${escapeHtml(data.mermaidDiagram)}</div></div>`;
             }
+
+            // 导出按钮
+            html += `<div style="margin-top:16px;display:flex;gap:8px;">
+                <button class="bcp-diff-toggle-btn" onclick="exportBcpReport('markdown')">导出 Markdown</button>
+                <button class="bcp-diff-toggle-btn" onclick="exportBcpReport('pdf')">导出 PDF</button>
+            </div>`;
 
             area.innerHTML = html;
 
