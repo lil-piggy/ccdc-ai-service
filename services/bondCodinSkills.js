@@ -25,7 +25,7 @@ const SKILL_DEFINITIONS = {
     category: '代码审计',
     instruction: `【SQL 与数据库审计专项】
 请重点扫描代码中的数据库相关问题：
-1. SQL 注入：字符串拼接 SQL、MyBatis ${} 与 #{} 误用、动态 SQL 未转义
+1. SQL 注入：字符串拼接 SQL、MyBatis \${} 与 #{} 误用、动态 SQL 未转义
 2. N+1 查询：循环中执行 SQL、关联查询未批量处理、Lazy Load 导致的 N+1
 3. 执行计划：全表扫描、索引缺失（WHERE/ORDER BY/JOIN 字段无索引）、索引失效（函数/隐式转换/前导通配）
 4. 事务与锁：长事务、行锁升级为表锁、隔离级别不当（脏读/不可重复读/幻读）
