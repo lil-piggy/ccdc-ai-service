@@ -1154,7 +1154,7 @@ async function createCodinReport(data) {
 }
 
 async function getCodinReports(userId, options = {}) {
-  const { skill = null, limit = 20, offset = 0 } = options;
+  const { skill = null, riskLevel = null, startDate = null, endDate = null, limit = 20, offset = 0 } = options;
   let query = 'SELECT * FROM codin_reports WHERE user_id = $1';
   const params = [userId];
   let idx = 2;
@@ -1162,10 +1162,44 @@ async function getCodinReports(userId, options = {}) {
     query += ` AND skills::text ILIKE $${idx++}`;
     params.push(`%${skill}%`);
   }
+  if (riskLevel) {
+    query += ` AND risks::text ILIKE $${idx++}`;
+    params.push(`%${riskLevel}%`);
+  }
+  if (startDate) {
+    query += ` AND created_at >= $${idx++}`;
+    params.push(startDate);
+  }
+  if (endDate) {
+    query += ` AND created_at <= $${idx++}::date + interval '1 day'`;
+    params.push(endDate);
+  }
   query += ' ORDER BY created_at DESC LIMIT $' + idx++ + ' OFFSET $' + idx++;
   params.push(limit, offset);
   const result = await pool.query(query, params);
-  const countResult = await pool.query('SELECT COUNT(*) FROM codin_reports WHERE user_id = $1', [userId]);
+
+  // 统计总数（带筛选条件）
+  let countQuery = 'SELECT COUNT(*) FROM codin_reports WHERE user_id = $1';
+  const countParams = [userId];
+  let countIdx = 2;
+  if (skill) {
+    countQuery += ` AND skills::text ILIKE $${countIdx++}`;
+    countParams.push(`%${skill}%`);
+  }
+  if (riskLevel) {
+    countQuery += ` AND risks::text ILIKE $${countIdx++}`;
+    countParams.push(`%${riskLevel}%`);
+  }
+  if (startDate) {
+    countQuery += ` AND created_at >= $${countIdx++}`;
+    countParams.push(startDate);
+  }
+  if (endDate) {
+    countQuery += ` AND created_at <= $${countIdx++}::date + interval '1 day'`;
+    countParams.push(endDate);
+  }
+  const countResult = await pool.query(countQuery, countParams);
+
   return {
     total: parseInt(countResult.rows[0].count, 10),
     rows: result.rows.map(r => ({

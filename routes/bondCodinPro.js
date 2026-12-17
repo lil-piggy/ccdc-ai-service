@@ -22,15 +22,27 @@ router.get('/skills', async (req, res) => {
   }
 });
 
-// ==================== 项目级分析 ====================
+// ==================== 项目级分析（支持多文件与跨文件依赖检查） ====================
 router.post('/analyze', async (req, res) => {
   try {
-    const { code, filename = 'Unknown.java', skills = [], query = '', language = 'java' } = req.body;
-    if (!code) return res.status(400).json({ error: '缺少代码内容' });
+    const { code, filename = 'Unknown.java', skills = [], query = '', language = 'java', files = [] } = req.body;
+    if (!code && (!files || files.length === 0)) return res.status(400).json({ error: '缺少代码内容' });
 
     // 构建 Skill 化 Prompt
     const systemPrompt = buildSkillPrompt(skills, req.app.get('BOND_CODIN_PROMPT') || '', { language });
-    const userPrompt = `请分析以下 ${language} 代码（文件名：${filename}）：\n\n${query ? `用户特别关注：${query}\n\n` : ''}\`\`\`${language}\n${code}\n\`\`\``;
+
+    // 构建用户 Prompt（支持多文件与跨文件依赖分析）
+    let userPrompt = '';
+    if (files && files.length > 0) {
+      userPrompt = `请分析以下项目代码（共 ${files.length} 个文件）：\n\n`;
+      files.forEach(f => {
+        userPrompt += `\n\n===== 文件：${f.name} =====\n\`\`\`${f.language || language}\n${f.content}\n\`\`\``;
+      });
+      if (query) userPrompt = `用户特别关注：${query}\n\n` + userPrompt;
+      userPrompt += '\n\n请进行项目级分析，包括：\n1. 每个文件的独立审计结果\n2. 跨文件依赖关系检查（Service 是否直接调用 Mapper、Logic 是否被正确注入、是否存在循环依赖）\n3. 整体架构合规性评估\n4. 风险汇总与优先级排序';
+    } else {
+      userPrompt = `请分析以下 ${language} 代码（文件名：${filename}）：\n\n${query ? `用户特别关注：${query}\n\n` : ''}\`\`\`${language}\n${code}\n\`\`\``;
+    }
 
     // 调用 AI 进行 Skill 化分析
     const aiResult = await callAI(systemPrompt, userPrompt, {
@@ -99,6 +111,41 @@ router.get('/report/:id', async (req, res) => {
   } catch (err) {
     console.error('[BondCodinPro] report error:', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ==================== 报告分享链接 ====================
+router.get('/share/:id', async (req, res) => {
+  try {
+    const report = await db.getCodinReportById(req.params.id, req.userId);
+    if (!report) return res.status(404).json({ error: '报告不存在' });
+    // 生成分享链接（只读模式，无需登录）
+    const shareToken = Buffer.from(JSON.stringify({ id: report.id, userId: req.userId, ts: Date.now() })).toString('base64');
+    const shareUrl = `${req.protocol}://${req.get('host')}/share/codin/${shareToken}`;
+    res.json({ shareUrl, reportName: report.report_name });
+  } catch (err) {
+    console.error('[BondCodinPro] share error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 分享报告查看（无需登录）
+router.get('/shared/:token', async (req, res) => {
+  try {
+    const decoded = JSON.parse(Buffer.from(req.params.token, 'base64').toString('utf8'));
+    const report = await db.getCodinReportById(decoded.id, decoded.userId);
+    if (!report) return res.status(404).json({ error: '报告不存在或已过期' });
+    // 返回只读报告数据
+    res.json({
+      report_name: report.report_name,
+      risks: report.risks,
+      summary: report.summary,
+      mermaidDiagram: report.mermaid_diagram,
+      created_at: report.created_at
+    });
+  } catch (err) {
+    console.error('[BondCodinPro] shared report error:', err);
+    res.status(400).json({ error: '无效的分享链接' });
   }
 });
 
