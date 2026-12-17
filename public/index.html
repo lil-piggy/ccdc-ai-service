@@ -3515,8 +3515,8 @@
             --bcp-neon-green: #22C55E;
             --bcp-neon-orange: #FF6B00;
             --bcp-text: #E8F0FE;
-            --bcp-text-sub: #9DB2CE;
-            --bcp-text-muted: #5A7396;
+            --bcp-text-sub: #B8CCE0;
+            --bcp-text-muted: #8FA8C4;
             --bcp-danger: #EF4444;
             --bcp-warning: #F59E0B;
             --bcp-success: #10B981;
@@ -3652,7 +3652,7 @@
             background: var(--bcp-surface-elevated);
         }
         .bcp-card-title {
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 600;
             color: var(--bcp-neon-cyan);
             text-transform: uppercase;
@@ -3676,13 +3676,14 @@
             font-size: 12px;
         }
         .bcp-file-item {
-            padding: 6px 10px;
+            padding: 8px 12px;
             cursor: pointer;
             border-left: 2px solid transparent;
             transition: all 0.15s;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
+            font-size: 13px;
         }
         .bcp-file-item:hover {
             background: rgba(0,240,255,0.05);
@@ -3743,7 +3744,7 @@
             tab-size: 4;
         }
         .bcp-editor::placeholder {
-            color: #5A7396;
+            color: #8FA8C4;
         }
         /* Skill 选择器 */
         .bcp-skill-wrap {
@@ -3754,34 +3755,37 @@
             border-radius: 6px;
         }
         .bcp-skill-title {
-            font-size: 12px;
+            font-size: 14px;
             color: var(--bcp-neon-cyan);
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            font-weight: 600;
         }
         .bcp-skill-group {
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
         .bcp-skill-group-title {
-            font-size: 11px;
-            color: var(--bcp-text-muted;
-            margin-bottom: 6px;
+            font-size: 13px;
+            color: var(--bcp-text-sub);
+            margin-bottom: 8px;
+            font-weight: 500;
         }
         .bcp-skill-tags {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 8px;
         }
         .bcp-skill-tag {
-            padding: 4px 10px;
-            background: rgba(0,240,255,0.05);
+            padding: 6px 14px;
+            background: rgba(0,240,255,0.08);
             border: 1px solid var(--bcp-border);
             border-radius: 4px;
-            font-size: 11px;
+            font-size: 13px;
             color: var(--bcp-text-sub);
             cursor: pointer;
             transition: all 0.15s;
+            font-weight: 500;
         }
         .bcp-skill-tag:hover {
             border-color: var(--bcp-neon-cyan);
@@ -3924,14 +3928,15 @@
         .bcp-empty {
             text-align: center;
             padding: 40px 16px;
-            color: var(--bcp-text-muted);
-            font-size: 12px;
+            color: var(--bcp-text-sub);
+            font-size: 13px;
         }
         .bcp-empty svg {
             width: 40px;
             height: 40px;
             margin-bottom: 12px;
-            opacity: 0.4;
+            opacity: 0.6;
+            color: var(--bcp-text-sub);
         }
 
         /* ==================== Diff 对比视图 ==================== */
@@ -3959,13 +3964,14 @@
             gap: 6px;
         }
         .bcp-diff-toggle-btn {
-            padding: 3px 10px;
+            padding: 6px 14px;
             background: transparent;
             border: 1px solid var(--bcp-border);
             border-radius: 4px;
             color: var(--bcp-text-sub);
-            font-size: 11px;
+            font-size: 13px;
             cursor: pointer;
+            font-weight: 500;
         }
         .bcp-diff-toggle-btn.active {
             background: rgba(0,240,255,0.15);
