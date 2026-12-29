@@ -376,6 +376,30 @@ app.get('/api/kb/search', authMiddleware, async (req, res) => {
   }
 });
 
+// KB 统计信息
+app.get('/api/kb/stats', authMiddleware, async (req, res) => {
+  try {
+    const stats = await db.getKbStats(req.userId);
+    res.json(stats);
+  } catch (err) {
+    console.error('[KB Stats]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 文档内搜索
+app.get('/api/kb/:id/search', authMiddleware, async (req, res) => {
+  try {
+    const { keyword } = req.query;
+    if (!keyword) return res.status(400).json({ error: '缺少关键词' });
+    const chunks = await db.searchChunksInDoc(req.params.id, req.userId, keyword);
+    res.json({ chunks, keyword });
+  } catch (err) {
+    console.error('[KB Doc Search]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // KB 文档详情
 app.get('/api/kb/:id', authMiddleware, async (req, res) => {
   const doc = await db.getKbDocById(req.params.id, req.userId);

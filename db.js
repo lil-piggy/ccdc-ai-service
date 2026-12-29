@@ -583,6 +583,55 @@ async function getKbDocById(id, userId) {
   return result.rows[0] || null;
 }
 
+// 知识库统计信息
+async function getKbStats(userId) {
+  const [docs, chunks, files] = await Promise.all([
+    pool.query('SELECT COUNT(*) as count, SUM(file_size) as total_size FROM kb_docs WHERE user_id = $1', [userId]),
+    pool.query('SELECT COUNT(*) as count FROM kb_chunks WHERE user_id = $1', [userId]),
+    pool.query('SELECT filename, file_size, created_at FROM kb_docs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 5', [userId])
+  ]);
+
+  // 按文件类型统计
+  const typeStats = await pool.query(
+    `SELECT 
+       CASE 
+         WHEN mime_type LIKE '%pdf%' THEN 'PDF'
+         WHEN mime_type LIKE '%word%' OR mime_type LIKE '%document%' THEN 'Word'
+         WHEN mime_type LIKE '%excel%' OR mime_type LIKE '%spreadsheet%' THEN 'Excel'
+         WHEN mime_type LIKE '%image%' THEN '图片'
+         ELSE '其他'
+       END as type,
+       COUNT(*) as count,
+       SUM(file_size) as size
+     FROM kb_docs WHERE user_id = $1
+     GROUP BY type`,
+    [userId]
+  );
+
+  return {
+    totalDocs: parseInt(docs.rows[0].count, 10),
+    totalChunks: parseInt(chunks.rows[0].count, 10),
+    totalSize: parseInt(docs.rows[0].total_size || 0, 10),
+    recentUploads: files.rows,
+    typeStats: typeStats.rows
+  };
+}
+
+// 文档内搜索
+async function searchChunksInDoc(docId, userId, keyword) {
+  const result = await pool.query(
+    `SELECT id, content, meta, created_at,
+            ts_rank(keywords, to_tsquery('simple', $3)) as rank
+     FROM kb_chunks
+     WHERE doc_id = $1 AND user_id = $2
+       AND (content ILIKE $4 OR keywords @@ to_tsquery('simple', $3))
+     ORDER BY rank DESC, (meta->>'chunk_index')::int
+     LIMIT 20`,
+    [docId, userId, keyword, `%${keyword}%`]
+  );
+  return result.rows;
+}
+
 async function updateKbDocStatus(id, userId, status, updates = {}) {
   const fields = ['status = $3'];
   const values = [id, userId, status];
@@ -1242,6 +1291,8 @@ module.exports = {
   createKbDocV2,
   getKbDocsByUserV2,
   searchKbDocs,
+  getKbStats,
+  searchChunksInDoc,
   getKbDocById,
   updateKbDocStatus,
   deleteKbDocV2,
