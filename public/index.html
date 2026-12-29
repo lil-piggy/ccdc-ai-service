@@ -4256,6 +4256,94 @@
         .bcp-diff-inline .bcp-diff-line.added { background: rgba(16,185,129,0.15); }
         .bcp-diff-inline .bcp-diff-line.removed { background: rgba(239,68,68,0.15); }
         .bcp-diff-inline .bcp-diff-line.changed { background: rgba(245,158,11,0.1); }
+
+        /* ==================== 知识库统计面板 ==================== */
+        .kbm-stats-panel {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .kbm-stat-card {
+            background: var(--kbm-surface);
+            border: 1px solid var(--kbm-border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .kbm-stat-label {
+            font-size: 12px;
+            color: var(--kbm-text-sub);
+            margin-bottom: 6px;
+        }
+        .kbm-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--kbm-primary);
+        }
+        .kbm-stat-unit {
+            font-size: 12px;
+            color: var(--kbm-text-sub);
+            margin-left: 2px;
+        }
+        .kbm-recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .kbm-recent-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #F8FAFB;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        .kbm-recent-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .kbm-recent-time {
+            color: var(--kbm-text-sub);
+            font-size: 11px;
+        }
+        .kbm-type-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .kbm-type-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .kbm-type-label {
+            width: 60px;
+            font-size: 12px;
+            color: var(--kbm-text-sub);
+        }
+        .kbm-type-bar {
+            flex: 1;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .kbm-type-fill {
+            height: 100%;
+            background: var(--kbm-primary);
+            border-radius: 4px;
+        }
+        .kbm-type-value {
+            font-size: 12px;
+            color: var(--kbm-text);
+            font-weight: 500;
+            min-width: 60px;
+            text-align: right;
+        }
     </style>
 </head>
 <body>
@@ -7899,6 +7987,135 @@ Bond Codin 将基于 中债金科企业级战略规划 三层架构规范进行�
             }
         }
 
+        // ==================== 知识库统计面板 ====================
+        async function loadKbStats() {
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch('/api/kb/stats', {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                if (!res.ok) throw new Error('加载统计失败');
+                const stats = await res.json();
+                renderKbStats(stats);
+            } catch (err) {
+                console.error('[KB Stats]', err);
+            }
+        }
+
+        function renderKbStats(stats) {
+            const wrap = document.getElementById('kbmStatsPanel');
+            if (!wrap) return;
+
+            const sizeMB = (stats.totalSize / 1024 / 1024).toFixed(2);
+            const sizeGB = (stats.totalSize / 1024 / 1024 / 1024).toFixed(2);
+            const sizeText = stats.totalSize > 1024 * 1024 * 1024 ? sizeGB + ' GB' : sizeMB + ' MB';
+
+            wrap.innerHTML = `
+                <div class="kbm-stat-card">
+                    <div class="kbm-stat-label">文档总数</div>
+                    <div class="kbm-stat-value">${stats.totalDocs}<span class="kbm-stat-unit">个</span></div>
+                </div>
+                <div class="kbm-stat-card">
+                    <div class="kbm-stat-label">分段总数</div>
+                    <div class="kbm-stat-value">${stats.totalChunks}<span class="kbm-stat-unit">段</span></div>
+                </div>
+                <div class="kbm-stat-card">
+                    <div class="kbm-stat-label">存储占用</div>
+                    <div class="kbm-stat-value">${sizeText}</div>
+                </div>
+                <div class="kbm-stat-card">
+                    <div class="kbm-stat-label">最近上传</div>
+                    <div class="kbm-stat-value">${stats.recentUploads.length}<span class="kbm-stat-unit">个</span></div>
+                </div>
+            `;
+
+            // 渲染最近上传列表
+            const recentWrap = document.getElementById('kbmRecentList');
+            if (recentWrap && stats.recentUploads.length > 0) {
+                recentWrap.innerHTML = stats.recentUploads.map(f => `
+                    <div class="kbm-recent-item">
+                        <span class="kbm-recent-name" title="${escapeHtml(f.filename)}">${escapeHtml(f.filename)}</span>
+                        <span class="kbm-recent-time">${new Date(f.created_at).toLocaleDateString('zh-CN')}</span>
+                    </div>
+                `).join('');
+            }
+
+            // 渲染类型统计
+            const typeWrap = document.getElementById('kbmTypeChart');
+            if (typeWrap && stats.typeStats.length > 0) {
+                const maxSize = Math.max(...stats.typeStats.map(t => parseInt(t.size || 0)));
+                typeWrap.innerHTML = stats.typeStats.map(t => {
+                    const pct = maxSize > 0 ? (parseInt(t.size || 0) / maxSize * 100).toFixed(1) : 0;
+                    const sizeText = (parseInt(t.size || 0) / 1024 / 1024).toFixed(1) + ' MB';
+                    return `
+                        <div class="kbm-type-item">
+                            <span class="kbm-type-label">${t.type}</span>
+                            <div class="kbm-type-bar"><div class="kbm-type-fill" style="width:${pct}%"></div></div>
+                            <span class="kbm-type-value">${t.count} 个 / ${sizeText}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // 在知识库管理页面加载时调用
+        const originalOpenKbManager = openKbManager;
+        openKbManager = function() {
+            originalOpenKbManager();
+            loadKbStats();
+        };
+
+        // ==================== 文档内搜索 ====================
+        async function searchInDocument(docId, keyword) {
+            if (!keyword.trim()) {
+                alert('请输入搜索关键词');
+                return;
+            }
+            try {
+                const token = localStorage.getItem('ccdc_auth_token');
+                const res = await fetch(`/api/kb/${docId}/search?keyword=${encodeURIComponent(keyword)}`, {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                if (!res.ok) throw new Error('文档内搜索失败');
+                const data = await res.json();
+                displayDocSearchResults(data.chunks, keyword);
+            } catch (err) {
+                console.error('[Doc Search]', err);
+                alert('文档内搜索失败: ' + err.message);
+            }
+        }
+
+        function displayDocSearchResults(chunks, keyword) {
+            const body = document.getElementById('kbmDetailBody');
+            if (!body) return;
+
+            if (chunks.length === 0) {
+                body.innerHTML = `<div class="kbm-empty">未找到包含「${escapeHtml(keyword)}」的内容</div>`;
+                return;
+            }
+
+            let html = `<div class="kbm-detail-section"><div class="kbm-detail-section-title">🔍 文档内搜索结果（${chunks.length} 处）</div>`;
+            chunks.forEach((c, idx) => {
+                const chunkIdx = c.meta && c.meta.chunk_index !== undefined ? c.meta.chunk_index : idx;
+                // 高亮关键词
+                const highlighted = c.content.replace(
+                    new RegExp(escapeRegExp(keyword), 'gi'),
+                    match => `<mark style="background:#F59E0B;color:#000;padding:0 2px;">${match}</mark>`
+                );
+                html += `
+                    <div class="kbm-chunk-item">
+                        <div class="kbm-chunk-meta">片段 #${chunkIdx} · 相关度 ${c.rank ? c.rank.toFixed(2) : '-'}</div>
+                        <div class="kbm-chunk-text">${highlighted}</div>
+                    </div>`;
+            });
+            html += '</div>';
+            body.innerHTML = html;
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
         // ==================== 编程大师工具功能 ====================
 
         // 代码片段库
@@ -9052,6 +9269,7 @@ public Product getProduct(Long id) {
         }
 
         async function viewKbDetail(docId) {
+            window.currentDocId = docId;
             const modal = document.getElementById('kbmDetailModal');
             const body = document.getElementById('kbmDetailBody');
             modal.classList.add('active');
@@ -10270,6 +10488,9 @@ public Product getProduct(Long id) {
         </div>
         <div class="kbm-body">
             <div class="kbm-main">
+                <!-- 统计面板 -->
+                <div class="kbm-stats-panel" id="kbmStatsPanel"></div>
+                
                 <!-- 工具栏 -->
                 <div class="kbm-toolbar">
                     <input type="text" class="kbm-search-input" id="kbmSearchInput" placeholder="按文档名称模糊搜索..." onkeydown="if(event.key==='Enter')searchKbDocs()">
@@ -10306,6 +10527,26 @@ public Product getProduct(Long id) {
                         <div class="kbm-page-btns" id="kbmPageBtns"></div>
                     </div>
                 </div>
+
+                <!-- 最近上传与类型统计 -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+                    <div class="kbm-card">
+                        <div class="kbm-card-header">
+                            <div class="kbm-card-title">最近上传</div>
+                        </div>
+                        <div class="kbm-card-body">
+                            <div class="kbm-recent-list" id="kbmRecentList"></div>
+                        </div>
+                    </div>
+                    <div class="kbm-card">
+                        <div class="kbm-card-header">
+                            <div class="kbm-card-title">文件类型分布</div>
+                        </div>
+                        <div class="kbm-card-body">
+                            <div class="kbm-type-chart" id="kbmTypeChart"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -10315,7 +10556,11 @@ public Product getProduct(Long id) {
         <div class="kbm-detail-content">
             <div class="kbm-detail-header">
                 <div class="kbm-detail-title" id="kbmDetailTitle">文档详情</div>
-                <button class="kbm-detail-close" onclick="closeKbDetail()">关闭</button>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <input type="text" id="kbmDocSearchInput" placeholder="文档内搜索..." style="padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:#fff;font-size:12px;width:180px;" onkeydown="if(event.key==='Enter')searchInDocument(window.currentDocId, this.value)">
+                    <button class="kbm-detail-close" onclick="searchInDocument(window.currentDocId, document.getElementById('kbmDocSearchInput').value)">搜索</button>
+                    <button class="kbm-detail-close" onclick="closeKbDetail()">关闭</button>
+                </div>
             </div>
             <div class="kbm-detail-body" id="kbmDetailBody">
                 <div class="kbm-loading">加载中...</div>
